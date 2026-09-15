@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'screens/nearby_screen.dart';
 import 'supabase_config.dart';
 
 Future<void> main() async {
@@ -138,19 +139,6 @@ class _SignInScreenState extends State<SignInScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Placeholder for the camera + GPS/compass "nearest spots" screen (build order step 4).
-/// Unstyled on purpose — visual design comes from Claude Design separately.
-class NearbyScreen extends StatelessWidget {
-  const NearbyScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('RUMOR — nearby screen placeholder')),
     );
   }
 }
