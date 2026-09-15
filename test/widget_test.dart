@@ -1,11 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:rumor/main.dart';
 
 void main() {
-  testWidgets('RumorApp shows the nearby placeholder screen', (tester) async {
-    await tester.pumpWidget(const RumorApp());
+  setUpAll(() async {
+    await Supabase.initialize(
+      url: 'https://example.supabase.co',
+      publishableKey: 'test-key',
+      debug: false,
+    );
+  });
 
-    expect(find.text('RUMOR — nearby screen placeholder'), findsOneWidget);
+  testWidgets('RumorApp shows sign-in when signed out', (tester) async {
+    await tester.pumpWidget(const RumorApp());
+    await tester.pump();
+
+    expect(find.text('RUMOR — sign in placeholder'), findsOneWidget);
   });
 }
