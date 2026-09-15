@@ -1,0 +1,30 @@
+name: Flutter CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      # android/ios/web platform folders are gitignored for now (unstyled placeholder stage) —
+      # regenerate them fresh each run rather than trusting a stale committed copy.
+      - name: Generate platform scaffolding
+        run: flutter create --platforms=web,android --org com.metavitae.rumor .
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: >
+          flutter build web
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
