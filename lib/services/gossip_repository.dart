@@ -19,4 +19,14 @@ class GossipRepository {
         .order('created_at', ascending: false);
     return rows.map(GossipItem.fromMap).toList(growable: false);
   }
+
+  /// Advances the shared, server-side flavor rotation and returns the next
+  /// flavor to show. Never compute this client-side — the rotation must
+  /// stay correct under concurrent calls from different users.
+  Future<String> nextFlavor(String counterName) {
+    return _client.rpc(
+      'next_vero_flavor',
+      params: {'p_counter_name': counterName},
+    ).then((value) => value as String);
+  }
 }

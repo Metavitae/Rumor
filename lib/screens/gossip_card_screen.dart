@@ -8,7 +8,6 @@ import '../services/tts_service.dart';
 import 'confidante_screen.dart';
 import 'spill_screen.dart';
 
-const _flavors = ['investigative', 'dramatic', 'roast', 'geek'];
 const _flavorLabels = {
   'investigative': 'Investigative',
   'dramatic': 'Dramatic',
@@ -33,13 +32,17 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
   final _tts = TtsService();
 
   String _language = 'en';
-  String _flavor = 'investigative';
+  String? _flavor;
   late final Future<List<GossipItem>> _future;
 
   @override
   void initState() {
     super.initState();
     _future = _repository.fetchForBusiness(widget.business.id);
+    _repository.nextFlavor('gossip_card').then((flavor) {
+      if (!mounted) return;
+      setState(() => _flavor = flavor);
+    });
   }
 
   @override
@@ -76,42 +79,44 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
       ),
       body: Column(
         children: [
-          _buildSelectors(),
+          _buildLanguageSelector(),
           Expanded(
-            child: FutureBuilder<List<GossipItem>>(
-              future: _future,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Text('Could not load gossip: ${snapshot.error}'),
-                  );
-                }
-                final items = snapshot.data ?? const [];
-                if (items.isEmpty) {
-                  return const Center(child: Text('No gossip here yet.'));
-                }
-                return ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: items.length,
-                  itemBuilder: (context, index) => _GossipCard(
-                    item: items[index],
-                    language: _language,
-                    flavor: _flavor,
-                    tts: _tts,
+            child: _flavor == null
+                ? const Center(child: CircularProgressIndicator())
+                : FutureBuilder<List<GossipItem>>(
+                    future: _future,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (snapshot.hasError) {
+                        return Center(
+                          child: Text('Could not load gossip: ${snapshot.error}'),
+                        );
+                      }
+                      final items = snapshot.data ?? const [];
+                      if (items.isEmpty) {
+                        return const Center(child: Text('No gossip here yet.'));
+                      }
+                      return ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: items.length,
+                        itemBuilder: (context, index) => _GossipCard(
+                          item: items[index],
+                          language: _language,
+                          flavor: _flavor!,
+                          tts: _tts,
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSelectors() {
+  Widget _buildLanguageSelector() {
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -132,20 +137,13 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            alignment: WrapAlignment.center,
-            children: _flavors
-                .map(
-                  (flavor) => ChoiceChip(
-                    label: Text(_flavorLabels[flavor]!),
-                    selected: _flavor == flavor,
-                    onSelected: (_) => setState(() => _flavor = flavor),
-                  ),
-                )
-                .toList(),
-          ),
+          if (_flavor != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _flavorLabels[_flavor] ?? _flavor!,
+              style: const TextStyle(fontStyle: FontStyle.italic),
+            ),
+          ],
         ],
       ),
     );
