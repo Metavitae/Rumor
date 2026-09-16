@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/business.dart';
 import '../models/gossip.dart';
 import '../services/gossip_repository.dart';
+import 'spill_screen.dart';
 
 const _flavors = ['investigative', 'dramatic', 'roast', 'geek'];
 const _flavorLabels = {
@@ -42,6 +43,15 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(widget.business.name)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => SpillScreen(business: widget.business),
+          ),
+        ),
+        label: const Text('Spill'),
+        icon: const Icon(Icons.chat_bubble_outline),
+      ),
       body: Column(
         children: [
           _buildSelectors(),
