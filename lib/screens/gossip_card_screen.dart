@@ -1,0 +1,181 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models/business.dart';
+import '../models/gossip.dart';
+import '../services/gossip_repository.dart';
+
+const _flavors = ['investigative', 'dramatic', 'roast', 'geek'];
+const _flavorLabels = {
+  'investigative': 'Investigative',
+  'dramatic': 'Dramatic',
+  'roast': 'Roast',
+  'geek': 'Geek',
+};
+
+/// Gossip card screen (build order step 5). Unstyled on purpose — visual
+/// design comes from Claude Design separately. Read-only: the app never
+/// generates gossip content itself.
+class GossipCardScreen extends StatefulWidget {
+  const GossipCardScreen({super.key, required this.business});
+
+  final Business business;
+
+  @override
+  State<GossipCardScreen> createState() => _GossipCardScreenState();
+}
+
+class _GossipCardScreenState extends State<GossipCardScreen> {
+  final _repository = GossipRepository(Supabase.instance.client);
+
+  String _language = 'en';
+  String _flavor = 'investigative';
+  late final Future<List<GossipItem>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _repository.fetchForBusiness(widget.business.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.business.name)),
+      body: Column(
+        children: [
+          _buildSelectors(),
+          Expanded(
+            child: FutureBuilder<List<GossipItem>>(
+              future: _future,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Text('Could not load gossip: ${snapshot.error}'),
+                  );
+                }
+                final items = snapshot.data ?? const [];
+                if (items.isEmpty) {
+                  return const Center(child: Text('No gossip here yet.'));
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) => _GossipCard(
+                    item: items[index],
+                    language: _language,
+                    flavor: _flavor,
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectors() {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ChoiceChip(
+                label: const Text('EN'),
+                selected: _language == 'en',
+                onSelected: (_) => setState(() => _language = 'en'),
+              ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: const Text('ES'),
+                selected: _language == 'es',
+                onSelected: (_) => setState(() => _language = 'es'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            alignment: WrapAlignment.center,
+            children: _flavors
+                .map(
+                  (flavor) => ChoiceChip(
+                    label: Text(_flavorLabels[flavor]!),
+                    selected: _flavor == flavor,
+                    onSelected: (_) => setState(() => _flavor = flavor),
+                  ),
+                )
+                .toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GossipCard extends StatelessWidget {
+  const _GossipCard({
+    required this.item,
+    required this.language,
+    required this.flavor,
+  });
+
+  final GossipItem item;
+  final String language;
+  final String flavor;
+
+  @override
+  Widget build(BuildContext context) {
+    final moodColor = switch (item.mood) {
+      GossipMood.green => Colors.green,
+      GossipMood.yellow => Colors.orange,
+      GossipMood.red => Colors.red,
+    };
+    final variant = item.variantFor(language: language, flavor: flavor);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: moodColor, width: 2),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.headline ?? '(no headline)',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                if (item.isSponsored)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 8),
+                    child: Chip(label: Text('Sponsored')),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              variant?.scriptText ??
+                  'No script for this language/flavor combination yet.',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/business.dart';
 import '../services/business_repository.dart';
+import 'gossip_card_screen.dart';
 
 enum _LoadState { loading, needsPermission, locationServiceDisabled, ready, error }
 
@@ -225,6 +226,11 @@ class _NearbyTile extends StatelessWidget {
         title: Text(item.business.name),
         subtitle: Text(item.business.address ?? ''),
         trailing: Text(distanceLabel),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => GossipCardScreen(business: item.business),
+          ),
+        ),
       ),
     );
   }
