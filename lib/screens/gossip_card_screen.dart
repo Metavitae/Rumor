@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/business.dart';
 import '../models/gossip.dart';
 import '../services/gossip_repository.dart';
+import '../services/tts_service.dart';
 import 'confidante_screen.dart';
 import 'spill_screen.dart';
 
@@ -29,6 +30,7 @@ class GossipCardScreen extends StatefulWidget {
 
 class _GossipCardScreenState extends State<GossipCardScreen> {
   final _repository = GossipRepository(Supabase.instance.client);
+  final _tts = TtsService();
 
   String _language = 'en';
   String _flavor = 'investigative';
@@ -38,6 +40,12 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
   void initState() {
     super.initState();
     _future = _repository.fetchForBusiness(widget.business.id);
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
   }
 
   @override
@@ -92,6 +100,7 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
                     item: items[index],
                     language: _language,
                     flavor: _flavor,
+                    tts: _tts,
                   ),
                 );
               },
@@ -148,11 +157,13 @@ class _GossipCard extends StatelessWidget {
     required this.item,
     required this.language,
     required this.flavor,
+    required this.tts,
   });
 
   final GossipItem item;
   final String language;
   final String flavor;
+  final TtsService tts;
 
   @override
   Widget build(BuildContext context) {
@@ -184,6 +195,17 @@ class _GossipCard extends StatelessWidget {
                       fontSize: 16,
                     ),
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Play narration',
+                  icon: const Icon(Icons.volume_up),
+                  onPressed: variant == null
+                      ? null
+                      : () => tts.speak(
+                            variant.scriptText,
+                            pitch: variant.ttsPitch,
+                            rate: variant.ttsRate,
+                          ),
                 ),
                 if (item.isSponsored)
                   const Padding(
