@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/business.dart';
 import '../models/gossip.dart';
 import '../services/gossip_repository.dart';
+import 'confidante_screen.dart';
 import 'spill_screen.dart';
 
 const _flavors = ['investigative', 'dramatic', 'roast', 'geek'];
@@ -42,7 +43,20 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.business.name)),
+      appBar: AppBar(
+        title: Text(widget.business.name),
+        actions: [
+          IconButton(
+            tooltip: 'Confidantes',
+            icon: const Icon(Icons.people_outline),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ConfidanteScreen(business: widget.business),
+              ),
+            ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(
