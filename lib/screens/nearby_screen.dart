@@ -40,8 +40,12 @@ class _NearbyScreenState extends State<NearbyScreen> {
     try {
       final cameras = await availableCameras();
       if (cameras.isEmpty) return;
+      final backCamera = cameras.firstWhere(
+        (c) => c.lensDirection == CameraLensDirection.back,
+        orElse: () => cameras.first,
+      );
       final controller = CameraController(
-        cameras.first,
+        backCamera,
         ResolutionPreset.medium,
         enableAudio: false,
       );
