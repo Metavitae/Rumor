@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../l10n/strings.dart';
 import '../models/business.dart';
 import '../models/gossip.dart';
+import '../services/app_language.dart';
 import '../services/gossip_repository.dart';
 import '../services/tts_service.dart';
 import 'confidante_screen.dart';
 import 'spill_screen.dart';
 
-const _flavorLabels = {
-  'investigative': 'Investigative',
-  'dramatic': 'Dramatic',
-  'roast': 'Roast',
-  'geek': 'Geek',
+const _flavorLabelKeys = {
+  'investigative': 'flavor_investigative',
+  'dramatic': 'flavor_dramatic',
+  'roast': 'flavor_roast',
+  'geek': 'flavor_geek',
 };
 
 /// Gossip card screen (build order step 5). Unstyled on purpose — visual
@@ -31,7 +33,6 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
   final _repository = GossipRepository(Supabase.instance.client);
   final _tts = TtsService();
 
-  String _language = 'en';
   String? _flavor;
   late final Future<List<GossipItem>> _future;
 
@@ -53,70 +54,78 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.business.name),
-        actions: [
-          IconButton(
-            tooltip: 'Confidantes',
-            icon: const Icon(Icons.people_outline),
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLanguage.current,
+      builder: (context, language, _) {
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(widget.business.name),
+            actions: [
+              IconButton(
+                tooltip: t('confidantes_tooltip', language),
+                icon: const Icon(Icons.people_outline),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ConfidanteScreen(business: widget.business),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          floatingActionButton: FloatingActionButton.extended(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => ConfidanteScreen(business: widget.business),
+                builder: (_) => SpillScreen(business: widget.business),
               ),
             ),
+            label: Text(t('spill_action', language)),
+            icon: const Icon(Icons.chat_bubble_outline),
           ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => SpillScreen(business: widget.business),
+          body: Column(
+            children: [
+              _buildLanguageSelector(language),
+              Expanded(
+                child: _flavor == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : FutureBuilder<List<GossipItem>>(
+                        future: _future,
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState != ConnectionState.done) {
+                            return const Center(child: CircularProgressIndicator());
+                          }
+                          if (snapshot.hasError) {
+                            return Center(
+                              child: Text(
+                                '${t('could_not_load_gossip', language)}: '
+                                '${snapshot.error}',
+                              ),
+                            );
+                          }
+                          final items = snapshot.data ?? const [];
+                          if (items.isEmpty) {
+                            return Center(child: Text(t('no_gossip', language)));
+                          }
+                          return ListView.builder(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: items.length,
+                            itemBuilder: (context, index) => _GossipCard(
+                              item: items[index],
+                              language: language,
+                              flavor: _flavor!,
+                              tts: _tts,
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
-        ),
-        label: const Text('Spill'),
-        icon: const Icon(Icons.chat_bubble_outline),
-      ),
-      body: Column(
-        children: [
-          _buildLanguageSelector(),
-          Expanded(
-            child: _flavor == null
-                ? const Center(child: CircularProgressIndicator())
-                : FutureBuilder<List<GossipItem>>(
-                    future: _future,
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState != ConnectionState.done) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      if (snapshot.hasError) {
-                        return Center(
-                          child: Text('Could not load gossip: ${snapshot.error}'),
-                        );
-                      }
-                      final items = snapshot.data ?? const [];
-                      if (items.isEmpty) {
-                        return const Center(child: Text('No gossip here yet.'));
-                      }
-                      return ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: items.length,
-                        itemBuilder: (context, index) => _GossipCard(
-                          item: items[index],
-                          language: _language,
-                          flavor: _flavor!,
-                          tts: _tts,
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildLanguageSelector() {
+  Widget _buildLanguageSelector(String language) {
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -126,21 +135,23 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
             children: [
               ChoiceChip(
                 label: const Text('EN'),
-                selected: _language == 'en',
-                onSelected: (_) => setState(() => _language = 'en'),
+                selected: language == 'en',
+                onSelected: (_) => AppLanguage.current.value = 'en',
               ),
               const SizedBox(width: 8),
               ChoiceChip(
                 label: const Text('ES'),
-                selected: _language == 'es',
-                onSelected: (_) => setState(() => _language = 'es'),
+                selected: language == 'es',
+                onSelected: (_) => AppLanguage.current.value = 'es',
               ),
             ],
           ),
           if (_flavor != null) ...[
             const SizedBox(height: 8),
             Text(
-              _flavorLabels[_flavor] ?? _flavor!,
+              _flavorLabelKeys.containsKey(_flavor)
+                  ? t(_flavorLabelKeys[_flavor]!, language)
+                  : _flavor!,
               style: const TextStyle(fontStyle: FontStyle.italic),
             ),
           ],
@@ -195,7 +206,7 @@ class _GossipCard extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Play narration',
+                  tooltip: t('play_narration', language),
                   icon: const Icon(Icons.volume_up),
                   onPressed: variant == null
                       ? null
@@ -206,17 +217,14 @@ class _GossipCard extends StatelessWidget {
                           ),
                 ),
                 if (item.isSponsored)
-                  const Padding(
-                    padding: EdgeInsets.only(left: 8),
-                    child: Chip(label: Text('Sponsored')),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Chip(label: Text(t('sponsored', language))),
                   ),
               ],
             ),
             const SizedBox(height: 8),
-            Text(
-              variant?.scriptText ??
-                  'No script for this language/flavor combination yet.',
-            ),
+            Text(variant?.scriptText ?? t('no_script', language)),
           ],
         ),
       ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../l10n/strings.dart';
 import '../models/business.dart';
+import '../services/app_language.dart';
 import '../services/submission_repository.dart';
 
 const _moodEmojis = ['😊', '😐', '😠'];
@@ -27,8 +29,9 @@ class _SpillScreenState extends State<SpillScreen> {
   bool _submitted = false;
 
   Future<void> _submit() async {
+    final language = AppLanguage.current.value;
     if (_textController.text.trim().isEmpty) {
-      setState(() => _error = 'Say something first.');
+      setState(() => _error = t('spill_empty_error', language));
       return;
     }
     setState(() {
@@ -45,7 +48,7 @@ class _SpillScreenState extends State<SpillScreen> {
       setState(() => _submitted = true);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not submit: $e');
+      setState(() => _error = '${t('spill_submit_error', language)}: $e');
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -59,26 +62,34 @@ class _SpillScreenState extends State<SpillScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Spill — ${widget.business.name}')),
-      body: _submitted ? _buildThanks() : _buildForm(),
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLanguage.current,
+      builder: (context, language, _) {
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(
+              '${t('spill_title_prefix', language)} ${widget.business.name}',
+            ),
+          ),
+          body: _submitted ? _buildThanks(language) : _buildForm(language),
+        );
+      },
     );
   }
 
-  Widget _buildThanks() {
-    return const Center(
+  Widget _buildThanks(String language) {
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         child: Text(
-          "Thanks for spilling. This goes into next week's round before "
-          'anything publishes.',
+          t('spill_thanks', language),
           textAlign: TextAlign.center,
         ),
       ),
     );
   }
 
-  Widget _buildForm() {
+  Widget _buildForm(String language) {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -87,13 +98,13 @@ class _SpillScreenState extends State<SpillScreen> {
           TextField(
             controller: _textController,
             maxLines: 6,
-            decoration: const InputDecoration(
-              labelText: "What's the tea?",
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: t('spill_placeholder', language),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 16),
-          const Text('Mood'),
+          Text(t('spill_mood_label', language)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -114,7 +125,11 @@ class _SpillScreenState extends State<SpillScreen> {
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: _isSubmitting ? null : _submit,
-            child: Text(_isSubmitting ? 'Submitting...' : 'Submit'),
+            child: Text(
+              _isSubmitting
+                  ? t('spill_submitting', language)
+                  : t('spill_submit', language),
+            ),
           ),
         ],
       ),
