@@ -2,7 +2,7 @@
 /// Separate from the gossip content variants, which come from the database.
 const Map<String, Map<String, String>> _strings = {
   'confidantes_tooltip': {'en': 'Confidantes', 'es': 'Confidentes'},
-  'spill_action': {'en': 'Spill', 'es': 'Suéltalo'},
+  'spill_action': {'en': 'Spill', 'es': 'Chismea'},
   'play_narration': {'en': 'Play narration', 'es': 'Reproducir narración'},
   'sponsored': {'en': 'Sponsored', 'es': 'Patrocinado'},
   'no_gossip': {'en': 'No gossip here yet.', 'es': 'Todavía no hay chisme aquí.'},
@@ -18,7 +18,7 @@ const Map<String, Map<String, String>> _strings = {
   'flavor_dramatic': {'en': 'Dramatic', 'es': 'Dramático'},
   'flavor_roast': {'en': 'Roast', 'es': 'Sin piedad'},
   'flavor_geek': {'en': 'Geek', 'es': 'Curioso'},
-  'spill_title_prefix': {'en': 'Spill —', 'es': 'Suéltalo —'},
+  'spill_title_prefix': {'en': 'Spill —', 'es': 'Chismea —'},
   'spill_thanks': {
     'en': "Thanks for spilling. This goes into next week's round before "
         'anything publishes.',
@@ -34,6 +34,10 @@ const Map<String, Map<String, String>> _strings = {
   'spill_mood_label': {'en': 'Mood', 'es': 'Ánimo'},
   'spill_submit': {'en': 'Submit', 'es': 'Enviar'},
   'spill_submitting': {'en': 'Submitting...', 'es': 'Enviando...'},
+  'target_locked': {'en': 'target locked', 'es': 'objetivo fijado'},
+  'mood_green': {'en': 'GREEN', 'es': 'VERDE'},
+  'mood_yellow': {'en': 'YELLOW', 'es': 'AMARILLO'},
+  'mood_red': {'en': 'RED', 'es': 'ROJO'},
   'hud_nearby': {'en': 'nearby', 'es': 'cerca'},
   'hud_rumors_nearby': {'en': 'rumors nearby', 'es': 'chismes cerca'},
   'hud_vero_on': {'en': 'VERO ON', 'es': 'VERO ACTIVA'},

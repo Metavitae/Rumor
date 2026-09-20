@@ -6,7 +6,9 @@ import '../models/business.dart';
 import '../services/app_language.dart';
 import '../services/submission_repository.dart';
 
-const _moodEmojis = ['😊', '😐', '😠'];
+// Final five per Direct Instructions 2026-09-19: in love, shocked, dying
+// laughing, unimpressed, suspicious.
+const _moodEmojis = ['🥰', '😱', '🤣', '🙄', '👀'];
 
 /// Spill sheet (build order step 6). Unstyled on purpose — visual design
 /// comes from Claude Design separately. Writes a raw submission for the
