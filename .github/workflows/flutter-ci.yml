@@ -29,6 +29,7 @@ jobs:
           flutter build web
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          --dart-define=SKIP_LOGIN=true
 
       - uses: actions/upload-artifact@v4
         with:

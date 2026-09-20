@@ -23,6 +23,11 @@ class RumorApp extends StatelessWidget {
   }
 }
 
+/// Dev/test builds only: SKIP_LOGIN=true bypasses the sign-in gate so nobody
+/// has to sign in to try a build. Production builds omit the define and keep
+/// the real sign-in flow. Spill and Confidante reactions still need a real user.
+const _skipLogin = bool.fromEnvironment('SKIP_LOGIN');
+
 /// Real accounts are required (decided 2026-09-14) — every screen past this
 /// gate assumes a signed-in Supabase Auth user.
 class AuthGate extends StatefulWidget {
@@ -47,7 +52,9 @@ class _AuthGateState extends State<AuthGate> {
       stream: _authStateChanges,
       builder: (context, snapshot) {
         final session = Supabase.instance.client.auth.currentSession;
-        return session == null ? const SignInScreen() : const CameraHudScreen();
+        return session == null && !_skipLogin
+            ? const SignInScreen()
+            : const CameraHudScreen();
       },
     );
   }
