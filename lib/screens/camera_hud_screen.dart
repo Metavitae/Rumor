@@ -483,18 +483,17 @@ class _CompassRing extends StatelessWidget {
 }
 
 class _GlassPill extends StatelessWidget {
-  const _GlassPill({required this.child, this.padding, this.blur = 8});
+  const _GlassPill({required this.child, this.padding});
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
-  final double blur;
 
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(999),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
         child: Container(
           padding: padding,
           color: const Color.fromRGBO(21, 10, 32, .72),
