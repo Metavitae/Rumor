@@ -34,6 +34,25 @@ const Map<String, Map<String, String>> _strings = {
   'spill_mood_label': {'en': 'Mood', 'es': 'Ánimo'},
   'spill_submit': {'en': 'Submit', 'es': 'Enviar'},
   'spill_submitting': {'en': 'Submitting...', 'es': 'Enviando...'},
+  'hud_nearby': {'en': 'nearby', 'es': 'cerca'},
+  'hud_rumors_nearby': {'en': 'rumors nearby', 'es': 'chismes cerca'},
+  'hud_vero_on': {'en': 'VERO ON', 'es': 'VERO ACTIVA'},
+  'hud_muted': {'en': 'MUTED', 'es': 'SILENCIO'},
+  'hud_language': {'en': 'Language', 'es': 'Idioma'},
+  'hud_narration': {'en': 'Narration', 'es': 'Narración'},
+  'hud_location_off': {
+    'en': 'Location services are off. Turn them on to find rumors near you.',
+    'es': 'La ubicación está apagada. Enciéndela para encontrar chismes cerca.',
+  },
+  'hud_needs_permission': {
+    'en': 'RUMOR needs location access to find rumors near you.',
+    'es': 'RUMOR necesita tu ubicación para encontrar chismes cerca.',
+  },
+  'hud_error': {
+    'en': 'Could not load nearby rumors',
+    'es': 'No se pudieron cargar los chismes cercanos',
+  },
+  'retry': {'en': 'Retry', 'es': 'Reintentar'},
 };
 
 String t(String key, String language) {

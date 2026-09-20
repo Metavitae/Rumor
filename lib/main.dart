@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'screens/nearby_screen.dart';
+import 'screens/camera_hud_screen.dart';
 import 'supabase_config.dart';
 
 Future<void> main() async {
@@ -47,7 +47,7 @@ class _AuthGateState extends State<AuthGate> {
       stream: _authStateChanges,
       builder: (context, snapshot) {
         final session = Supabase.instance.client.auth.currentSession;
-        return session == null ? const SignInScreen() : const NearbyScreen();
+        return session == null ? const SignInScreen() : const CameraHudScreen();
       },
     );
   }
