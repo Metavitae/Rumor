@@ -23,6 +23,7 @@ enum _LoadState { loading, needsPermission, locationServiceDisabled, ready, erro
 const double _ringSize = 298;
 const double _dotRadius = _ringSize / 2 - 34 / 2;
 const double _nearbyRadiusMeters = 5000;
+const double _plateTilt = 0.95; // radians, about 54 degrees
 
 /// Camera HUD — the app's home screen (design spec screen 03). Live camera
 /// with a compass ring of anonymous mood dots. No distances, no spot names:
@@ -366,6 +367,50 @@ class _CompassRing extends StatelessWidget {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
+          // Viewed at an angle like a physical compass plate, so it reads as
+          // a 3D object with an orientation rather than a flat radar icon.
+          Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, 0.0012)
+              ..rotateX(_plateTilt),
+            child: _tiltedPlate(),
+          ),
+          ClipOval(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color.fromRGBO(21, 10, 32, .66),
+                  border: Border.all(
+                    color: const Color.fromRGBO(255, 79, 163, .5),
+                    width: 1.5,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.explore,
+                  color: RumorColors.pink,
+                  size: 24,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tiltedPlate() {
+    return SizedBox(
+      width: _ringSize,
+      height: _ringSize,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
           Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
@@ -389,6 +434,7 @@ class _CompassRing extends StatelessWidget {
               ),
             ),
           ),
+          _CompassPlate(heading: heading),
           // Live-sweep: exists only to signal "this is live".
           RotationTransition(
             turns: sweep,
@@ -405,28 +451,6 @@ class _CompassRing extends StatelessWidget {
                     Color.fromRGBO(255, 79, 163, .60),
                   ],
                   stops: [0, .8333, .9167, 1],
-                ),
-              ),
-            ),
-          ),
-          ClipOval(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color.fromRGBO(21, 10, 32, .66),
-                  border: Border.all(
-                    color: const Color.fromRGBO(255, 79, 163, .5),
-                    width: 1.5,
-                  ),
-                ),
-                child: const Icon(
-                  Icons.explore,
-                  color: RumorColors.pink,
-                  size: 24,
                 ),
               ),
             ),
@@ -480,6 +504,81 @@ class _CompassRing extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Fixed reference points for the ring: tick marks plus N/E/S/W tied to real
+/// heading. The plate turns opposite to the phone, so N always points at true
+/// north; dots are placed by bearing relative to the phone, so a dot due north
+/// sits on the N marker.
+class _CompassPlate extends StatelessWidget {
+  const _CompassPlate({required this.heading});
+
+  final double heading;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: -heading * math.pi / 180,
+      child: SizedBox(
+        width: _ringSize,
+        height: _ringSize,
+        child: CustomPaint(painter: _PlatePainter()),
+      ),
+    );
+  }
+}
+
+class _PlatePainter extends CustomPainter {
+  static const _cardinals = ['N', 'E', 'S', 'W'];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final outer = size.width / 2 - 2;
+    final tick = Paint()
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    for (var deg = 0; deg < 360; deg += 10) {
+      final isCardinal = deg % 90 == 0;
+      final isMajor = deg % 30 == 0;
+      final length = isCardinal ? 14.0 : (isMajor ? 10.0 : 6.0);
+      tick
+        ..strokeWidth = isCardinal ? 2.4 : 1.2
+        ..color = deg == 0
+            ? RumorColors.pink
+            : const Color.fromRGBO(201, 184, 218, .55);
+      final a = deg * math.pi / 180;
+      final dir = Offset(math.sin(a), -math.cos(a));
+      canvas.drawLine(center + dir * (outer - length), center + dir * outer, tick);
+    }
+
+    for (var i = 0; i < 4; i++) {
+      final a = i * math.pi / 2;
+      final isNorth = i == 0;
+      final painter = TextPainter(
+        text: TextSpan(
+          text: _cardinals[i],
+          style: RumorText.body(
+            18,
+            color: isNorth ? RumorColors.pink : Colors.white,
+            weight: FontWeight.w800,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(a);
+      // Letters sit just inside the ticks and stay upright on the plate.
+      canvas.translate(-painter.width / 2, -(outer - 38) - painter.height / 2);
+      painter.paint(canvas, Offset.zero);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _GlassPill extends StatelessWidget {
