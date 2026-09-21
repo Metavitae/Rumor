@@ -22,6 +22,13 @@ jobs:
       - name: Generate platform scaffolding
         run: flutter create --platforms=web,android --org com.metavitae.rumor .
 
+      # `flutter create` writes an Android manifest with no permissions in it
+      # (release builds get no internet, camera or location), so add them here.
+      - name: Add Android permissions
+        run: |
+          sed -i '0,/<application/s|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          grep -c "uses-permission" android/app/src/main/AndroidManifest.xml
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
@@ -35,4 +42,18 @@ jobs:
         with:
           name: web-build
           path: build/web
+          retention-days: 7
+
+      # Installable Android build for on-device testing (signed with the
+      # default debug key, so it installs directly with adb).
+      - run: >
+          flutter build apk --release
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          --dart-define=SKIP_LOGIN=true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 7

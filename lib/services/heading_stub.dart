@@ -1,3 +1,17 @@
-/// Non-web platforms: no compass source wired yet, so the HUD holds
-/// north-up. (The app ships as web/PWA first.)
-Stream<double> headingStream() => const Stream<double>.empty();
+import 'package:flutter_compass/flutter_compass.dart';
+
+import 'compass_math.dart';
+
+/// Native (Android) compass heading, degrees clockwise from north.
+/// `headingForCameraMode` is the plugin's heading for a phone held upright
+/// like a camera, which is how the HUD is used. Emits nothing if the device
+/// has no compass sensor. (The web build reads the browser's orientation
+/// event instead — see heading_web.dart.)
+Stream<double> headingStream() {
+  final events = FlutterCompass.events;
+  if (events == null) return const Stream<double>.empty();
+  return events
+      .map((event) => event.headingForCameraMode)
+      .where((heading) => heading != null)
+      .map((heading) => normalizeDegrees(heading!));
+}
