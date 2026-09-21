@@ -279,6 +279,17 @@ class _CameraHudScreenState extends State<CameraHudScreen>
             onTapSpot: (spot) => _openCard(spot.business),
           ),
         ),
+        // Temporary test readout: proves whether the compass sensor is
+        // sending anything. Remove once the compass is confirmed on-device.
+        Align(
+          alignment: const Alignment(0, .78),
+          child: Text(
+            _heading == null
+                ? 'no compass signal'
+                : 'heading ${_heading!.round()}\u00B0',
+            style: RumorText.body(12, color: RumorColors.textMuted),
+          ),
+        ),
         Positioned(
           top: 12,
           left: 20,
