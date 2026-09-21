@@ -6,10 +6,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../l10n/strings.dart';
 import '../models/business.dart';
 import '../models/gossip.dart';
+import '../models/happening.dart';
 import '../services/app_language.dart';
 import '../services/gossip_repository.dart';
+import '../services/happenings_repository.dart';
 import '../services/tts_service.dart';
 import '../theme.dart';
+import '../widgets/happening_widgets.dart';
 import '../widgets/vero_mark.dart';
 import 'confidante_screen.dart';
 import 'spill_screen.dart';
@@ -56,15 +59,19 @@ class GossipCardScreen extends StatefulWidget {
 
 class _GossipCardScreenState extends State<GossipCardScreen> {
   final _repository = GossipRepository(Supabase.instance.client);
+  final _happeningsRepository = HappeningsRepository(Supabase.instance.client);
   final _tts = TtsService();
 
   String? _flavor;
   late final Future<List<GossipItem>> _future;
+  late final Future<List<Happening>> _happeningsFuture;
 
   @override
   void initState() {
     super.initState();
     _future = _repository.fetchForBusiness(widget.business.id);
+    _happeningsFuture =
+        _happeningsRepository.fetchForBusiness(widget.business.id);
     _repository.nextFlavor('gossip_card').then((flavor) {
       if (!mounted) return;
       setState(() => _flavor = flavor);
@@ -142,8 +149,8 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
         child: CircularProgressIndicator(color: RumorColors.pink),
       );
     }
-    return FutureBuilder<List<GossipItem>>(
-      future: _future,
+    return FutureBuilder<List<Object>>(
+      future: Future.wait<Object>([_future, _happeningsFuture]),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Center(
@@ -155,23 +162,35 @@ class _GossipCardScreenState extends State<GossipCardScreen> {
             '${t('could_not_load_gossip', language)}: ${snapshot.error}',
           );
         }
-        final items = snapshot.data ?? const [];
-        if (items.isEmpty) {
+        final items = snapshot.data![0] as List<GossipItem>;
+        final happenings = snapshot.data![1] as List<Happening>;
+        final now = DateTime.now();
+        final live = happenings.where((h) => h.isLive(now)).toList();
+        final legends = happenings
+            .where((h) => h.kind == HappeningKind.historical)
+            .toList();
+        if (items.isEmpty && live.isEmpty && legends.isEmpty) {
           return _CenteredMessage(t('no_gossip', language));
         }
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          itemCount: items.length,
-          itemBuilder: (context, index) => Padding(
-            padding: const EdgeInsets.only(bottom: 18),
-            child: _GossipCard(
+        final children = <Widget>[
+          for (final happening in live)
+            HappeningNewsBox(happening: happening, language: language),
+          for (final item in items)
+            _GossipCard(
               business: widget.business,
-              item: items[index],
+              item: item,
               language: language,
               flavor: _flavor!,
               tts: _tts,
             ),
-          ),
+          for (final happening in legends)
+            HappeningPolaroid(happening: happening, language: language),
+        ];
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          itemCount: children.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 18),
+          itemBuilder: (context, index) => children[index],
         );
       },
     );

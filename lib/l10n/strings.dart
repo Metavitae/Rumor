@@ -56,6 +56,9 @@ const Map<String, Map<String, String>> _strings = {
     'en': 'Could not load nearby rumors',
     'es': 'No se pudieron cargar los chismes cercanos',
   },
+  'happening_green': {'en': 'GOOD NEWS', 'es': 'BUENAS NOTICIAS'},
+  'happening_yellow': {'en': 'HEADS UP', 'es': 'OJO'},
+  'happening_red': {'en': 'BREAKING', 'es': 'ÚLTIMA HORA'},
   'retry': {'en': 'Retry', 'es': 'Reintentar'},
 };
 
