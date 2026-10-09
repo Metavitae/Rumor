@@ -30,6 +30,9 @@ jobs:
           grep -c "uses-permission" android/app/src/main/AndroidManifest.xml
 
       - run: flutter pub get
+
+      # Real launcher icon instead of Flutter's default (config in pubspec.yaml).
+      - run: dart run flutter_launcher_icons
       - run: flutter analyze
       - run: flutter test
       - run: >
